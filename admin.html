@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin · Merraflux</title>
+<link rel="icon" href="data:,">
+<!-- ============ MERRAFLUX ADMIN (2026-12-09): dashboard order + pengaturan web. Data di Google Sheets lewat Apps Script (tracker/Code.gs).
+     Alamat script dibaca dari C.tracker.url di index.html. Kunci admin hanya diketik di halaman ini (disimpan di browser ini kalau "Ingat" dicentang), tidak pernah ditulis di file. -->
+<style>
+:root{--bg:#0b0912;--card:#15111f;--line:#2e2640;--ink:#f3eefa;--mute:#a89bbd;--pink:#f4609a;--blue:#7cc8f0;--ok:#3dffa0;--warn:#ffd166;--bad:#ff6b8a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+/* ---- layout ala VGen: menu samping + isi ---- */
+.app{display:flex;min-height:100dvh}
+aside{position:sticky;top:0;flex:0 0 260px;height:100dvh;overflow-y:auto;background:#17141f;border-right:1px solid var(--line);padding:18px 14px 24px;display:flex;flex-direction:column;gap:14px;z-index:15}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px}
+.logo{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--pink);color:#fff;font-weight:800;font-size:13px;letter-spacing:.02em}
+.brand b{font-size:20px;letter-spacing:-.01em}
+.prof{display:flex;gap:8px;align-items:center}
+.prof a{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#ece6f7;color:#17141f;text-decoration:none;font-weight:600;border-radius:99px;padding:11px 16px;min-height:44px}
+.prof a:hover,.prof a:focus-visible{background:#fff}
+.ib{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:#2a2535;color:var(--ink);cursor:pointer;flex:0 0 auto}
+.ib:hover,.ib:focus-visible{background:#3a3349}
+nav{display:flex;flex-direction:column;gap:2px}
+.grp{margin:14px 10px 6px;color:var(--mute);font-size:12px;font-weight:600}
+.ni{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;border-radius:10px;padding:11px 12px;min-height:46px;cursor:pointer;text-align:left;font-size:15px;font-weight:600;color:var(--ink)}
+.ni svg{flex:0 0 22px;width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ni:hover,.ni:focus-visible{background:#221d2d}
+.ni.on{background:#2e2839}
+.ni.sub{color:var(--mute);font-weight:500;font-size:14px}
+.ni .cnt{margin-left:auto;background:var(--pink);color:#fff;border-radius:99px;font-size:11px;font-weight:700;padding:1px 8px}
+.ni .cnt.w{background:var(--warn);color:#1a1300}
+.content{flex:1;min-width:0}
+.topbar{display:none}
+#scrim{display:none}
+@media (max-width:860px){
+  .app{display:block}
+  aside{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .2s}
+  body.menu aside{transform:none}
+  body.menu #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:14}
+  .topbar{display:flex;position:sticky;top:0;z-index:5;align-items:center;gap:12px;padding:10px 16px;background:rgba(11,9,18,.94);border-bottom:1px solid var(--line)}
+  .topbar b{font-size:16px}
+}
+.pagehead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px}
+.pagehead h1{font-size:22px;margin:0 auto 0 0}
+.board{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.col{flex:0 0 250px;background:#120f1a;border:1px solid var(--line);border-radius:12px;padding:10px}
+.col h3{display:flex;justify-content:space-between;font-size:13px;margin:2px 4px 10px}
+.col h3 span{color:var(--mute)}
+.col .card{margin-bottom:8px;grid-template-columns:1fr}
+.col .card .m{text-align:left}
+.mv{margin-top:6px;justify-self:start;font-size:12px;min-height:34px;padding:5px 10px}
+.todo li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.todo{list-style:none;margin:0;padding:0}
+.todo button{flex:0 0 auto}
+/* ---- wallet ala VGen: kartu saldo + kartu PayPal di kiri, riwayat transaksi di kanan ---- */
+.wl{display:grid;grid-template-columns:330px 1fr;gap:28px;align-items:start}
+.wside{display:grid;gap:16px;position:sticky;top:20px}
+.wcard{background:#17141f;border:1px solid var(--line);border-radius:18px;padding:18px}
+.wh{display:flex;align-items:center;gap:10px;margin-bottom:14px}.wh b{font-size:16px;margin-right:auto}
+.pill{border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;background:#2a2535;color:var(--mute)}
+.bal{border-radius:16px;padding:22px 24px;min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:6px;color:#fff;
+  background:linear-gradient(135deg,#f4609a 0%,#8b5cf6 52%,#7cc8f0 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.bal small{opacity:.85;font-size:13px}.bal strong{font-size:40px;font-weight:600;line-height:1.1;letter-spacing:-.01em}
+.bal .chip{align-self:flex-start;background:rgba(0,0,0,.25);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
+.wmini{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.wmini div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.wmini small{display:block;color:var(--mute);font-size:12px}.wmini b{font-size:17px}
+.pbtn{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px;background:#2a2535;color:var(--ink);text-decoration:none;font-weight:600;border-radius:99px;padding:11px 16px;min-height:44px}
+.pbtn:hover,.pbtn:focus-visible{background:#3a3349}
+.ppi{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1f8bd6;color:#fff;font:800 13px/1 system-ui,sans-serif;font-style:italic}
+.wtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.wtabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;color:var(--mute);font-weight:600;cursor:pointer;white-space:nowrap;min-height:44px}
+.wtabs button.on{color:var(--ink);border-color:var(--ink)}
+.wtabs button span{color:var(--mute);font-weight:500;margin-left:4px}
+.wfil{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.seg{display:flex;background:#221d2d;border-radius:99px;padding:4px}
+.seg button{background:none;border:0;border-radius:99px;padding:6px 12px;font-weight:600;cursor:pointer;color:var(--ink);min-height:34px;white-space:nowrap}
+.seg button.on{background:#fff;color:#17141f}
+.wfil select{width:auto;background:#221d2d;border:0;border-radius:99px;padding:8px 14px;font-weight:600;min-height:42px;cursor:pointer}
+.tx{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;width:100%;text-align:left;background:#17141f;border:1px solid transparent;border-radius:16px;padding:14px 16px;cursor:pointer;margin-bottom:10px}
+.tx:hover,.tx:focus-visible{border-color:var(--blue)}
+.ti{position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#2a2535}
+.ti svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ti .ppi{position:absolute;right:-6px;top:-6px;width:20px;height:20px;font-size:11px}
+.tb{display:grid;gap:2px;min-width:0}.tb small{color:var(--mute);font-size:12px}.tb b{font-size:14px;overflow-wrap:anywhere}
+.tb .tid{font-size:11px;letter-spacing:.03em}
+.ta .tag{white-space:nowrap}
+.ta{display:grid;justify-items:end;gap:4px;text-align:right}.ta b{font-size:16px;white-space:nowrap}.ta small{color:var(--mute);font-size:11px}
+.wv{container-type:inline-size}.wmain{min-width:0}
+@container (max-width:860px){.wl{grid-template-columns:1fr}.wside{position:static;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+@container (max-width:520px){.tx{grid-template-columns:auto 1fr;padding:12px}.ta{grid-column:2;justify-items:start;text-align:left;grid-auto-flow:column;align-items:center;justify-content:start}.bal strong{font-size:34px}}
+.b{background:none;border:1px solid var(--line);border-radius:6px;padding:9px 12px;cursor:pointer;min-height:40px}
+.b:hover,.b:focus-visible{border-color:var(--blue)}
+.b.on,.b.p{background:var(--pink);border-color:var(--pink);color:#fff}
+.b.d{border-color:var(--bad);color:var(--bad)}
+main{max-width:1150px;margin:0 auto;padding:24px 16px 80px}
+h2{font-size:15px;letter-spacing:.12em;margin:0 0 14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+label{display:block;color:var(--mute);font-size:12px;margin:10px 0 4px}
+input,select,textarea{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:6px;padding:10px}
+textarea{min-height:80px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);outline-offset:0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px}.chk input{width:auto}
+.hint{color:var(--mute);font-size:12px;margin:6px 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;text-align:left}
+.stat b{display:block;font-size:24px}.stat span{color:var(--mute);font-size:12px}
+.stat.w b{color:var(--warn)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.tabs button{white-space:nowrap}
+.list{display:grid;gap:10px}
+.card{display:grid;grid-template-columns:1fr auto;gap:4px 12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.card:hover,.card:focus-visible{border-color:var(--blue)}
+.card .c{font-weight:700;letter-spacing:.06em}
+.card .s{color:var(--mute);font-size:13px;grid-column:1/-1}
+.card .m{text-align:right;font-size:13px}
+.tag{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:700;letter-spacing:.04em;background:#2e2640}
+.tag.request{background:#3a2d12;color:var(--warn)}.tag.quoted{background:#123247;color:var(--blue)}
+.tag.paid,.tag.sketch,.tag.lineart,.tag.color,.tag.rigging,.tag.revision{background:#3b1530;color:#ffb3d1}
+.tag.delivered{background:#113a28;color:var(--ok)}.tag.cancelled{background:#3a1520;color:var(--bad)}
+.tag.warn{background:var(--warn);color:#1a1300}
+.empty{color:var(--mute);text-align:center;padding:30px}
+dialog{width:min(760px,100%);max-height:100dvh;margin:auto;padding:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+@media (max-width:640px){dialog{max-width:100%;height:100dvh;border-radius:0}}
+.dh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.dh b{margin-right:auto;letter-spacing:.08em}
+.db{padding:4px 16px 16px}
+.df{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 16px;background:var(--card);border-top:1px solid var(--line)}
+.df .p{margin-left:auto}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.steps button{font-size:12px;min-height:36px;padding:6px 10px}
+.steps button.done{border-color:var(--ok);color:var(--ok)}
+.pay{display:grid;grid-template-columns:1fr auto;gap:6px;border-bottom:1px dashed var(--line);padding:8px 0;font-size:13px}
+.pay small{color:var(--mute)}
+.hist{list-style:none;margin:0;padding:0;font-size:13px}.hist li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.hist small{color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--card);border:1px solid var(--blue);border-radius:8px;padding:10px 16px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
+#toast.on{opacity:1}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* ---- portfolio + services (disimpan ke GitHub) ---- */
+.pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;padding-bottom:90px}
+.pf{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.pf.new{border-color:var(--ok)}
+.pfm{position:relative;aspect-ratio:1;background:#000}.pfm img,.pfm video{width:100%;height:100%;object-fit:cover;display:block}
+.pfm .tag{position:absolute;left:8px;top:8px}
+.pf input,.pf select{border-radius:0;border:0;border-top:1px solid var(--line);padding:9px 10px;font-size:13px}
+.pfb{display:flex;border-top:1px solid var(--line)}.pfb button{flex:1;background:none;border:0;border-right:1px solid var(--line);min-height:40px;cursor:pointer;color:var(--ink)}
+.pfb button:last-child{border-right:0;color:var(--bad)}.pfb button:hover,.pfb button:focus-visible{background:#221d2d}.pfb button:disabled{opacity:.3;cursor:default}
+.sv h2{display:flex;justify-content:space-between;align-items:center}
+.sv table{width:100%;border-collapse:collapse;margin:6px 0 4px}.sv th{color:var(--mute);font-size:12px;font-weight:500;text-align:left;padding:4px 6px}
+.sv td{padding:4px 6px;vertical-align:middle}.sv td input{padding:8px}.sv td.ro{color:var(--mute);font-size:13px;white-space:nowrap}
+.sv .x{background:none;border:1px solid var(--line);border-radius:6px;color:var(--bad);min-width:36px;min-height:36px;cursor:pointer}
+.sv h3{font-size:13px;color:var(--mute);margin:14px 0 4px;font-weight:600}
+@media (max-width:640px){.sv table,.sv tbody,.sv tr,.sv td{display:block;width:100%}.sv thead{display:none}.sv tr{border-bottom:1px dashed var(--line);padding:6px 0}.sv td{padding:3px 0}.sv td[data-l]::before{content:attr(data-l);display:block;color:var(--mute);font-size:11px}}
+/* ---- reviews ala VGen ---- */
+.rvsum{display:grid;grid-template-columns:200px 1fr;gap:14px;margin-bottom:14px}
+.rvsum .big{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;align-content:center;gap:2px}
+.rvsum .big b{font-size:40px;line-height:1}.rvsum .big .s{color:#ffc83d;font-size:18px;letter-spacing:2px}.rvsum .big small{color:var(--mute)}
+.rvsum .tags{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.rvsum .tags span{background:#2a2535;border-radius:99px;padding:5px 10px;font-size:12px}.rvsum .tags i{font-style:normal;color:var(--mute);margin-left:4px}
+.rvi{display:grid;grid-template-columns:44px 1fr;gap:12px;margin-bottom:14px}
+.rvi .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:hsl(var(--h) 45% 35%);border:2px solid hsl(var(--h) 60% 60%)}
+.rvi h3{margin:0 0 8px;font-size:17px}.rvi h3 small{color:var(--mute);font-weight:500;font-size:12px;margin-left:6px}
+.rvbox{background:#17141f;border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.rvi.off .rvbox{opacity:.55}
+.rvbox .top{display:flex;align-items:center;gap:10px}.rvbox .s{color:#ffc83d;font-size:18px;letter-spacing:1px}.rvbox .top small{color:var(--mute)}
+.rvbox p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.rvbox .chips{display:flex;flex-wrap:wrap;gap:6px}.rvbox .chips span{background:#2a2535;border-radius:99px;padding:4px 10px;font-size:12px}
+.rvbox .bot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.rvbox .bot .b{min-height:36px;padding:6px 10px;font-size:13px}.rvbox .bot .sp{margin-right:auto;color:var(--mute);font-size:12px}
+.tog{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:13px;margin:12px 0 0;cursor:pointer}
+.tog input{position:absolute;opacity:0;width:1px;height:1px}
+.tog>span{flex:0 0 38px;height:22px;border-radius:99px;background:#3a3349;position:relative;transition:background .15s}
+.tog>span::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.tog input:checked+span{background:var(--pink)}.tog input:checked+span::after{transform:translateX(16px)}
+.tog input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}.tog small{color:var(--mute)}
+.rvstars{display:flex;gap:4px}.rvstars button{background:none;border:0;font-size:30px;line-height:1;color:#4a4358;cursor:pointer;min-width:44px;min-height:44px}
+.rvstars button.on{color:#ffc83d}.rvstars button:focus-visible{outline:2px solid var(--blue);border-radius:6px}
+.rvchips{display:flex;flex-wrap:wrap;gap:6px}.rvchips button{background:#2a2535;border:1px solid transparent;border-radius:99px;padding:7px 12px;color:var(--ink);cursor:pointer;font-size:13px;min-height:38px}
+.rvchips button[aria-pressed="true"]{background:var(--pink);color:#fff}
+@media (max-width:640px){.rvsum{grid-template-columns:1fr}.rvi{grid-template-columns:1fr}.rvi .av{display:none}}
+#pubBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:10px;background:#221d2d;border:1px solid var(--warn);border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.5);width:min(640px,calc(100vw - 24px))}
+#pubBar span{margin-right:auto;display:grid}#pubBar small{color:var(--mute);font-size:12px}
+@media (min-width:861px){#pubBar{left:calc(50% + 130px)}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="side" hidden aria-label="Admin menu">
+  <div class="brand"><span class="logo" aria-hidden="true">MF</span><b>Dashboard</b></div>
+  <div class="prof"><a id="goSite" href="./" target="_blank" rel="noopener">Open website <span aria-hidden="true">↗</span></a><button class="ib" type="button" id="bCopySite" aria-label="Copy website link" title="Copy website link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button></div>
+  <nav id="nav">
+    <button class="ni" type="button" data-v="home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Overview</button>
+    <button class="ni" type="button" data-v="portfolio"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Portfolio<span class="cnt w" id="nPub" hidden>!</span></button>
+    <button class="ni" type="button" data-v="reviews"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Reviews</button>
+    <button class="ni" type="button" data-v="wallet"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2.5"/><path d="M16 12.5h5M3 9h18"/></svg>Wallet<span class="cnt w" id="nWallet" hidden></span></button>
+    <p class="grp">Commissions</p>
+    <button class="ni" type="button" data-v="orders"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM5 15.5l.6 1.4 1.4.6-1.4.6L5 19.5l-.6-1.4-1.4-.6 1.4-.6z"/></svg>Commissions<span class="cnt" id="nOrders" hidden></span></button>
+    <button class="ni" type="button" data-v="services"><svg viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Services</button>
+    <button class="ni" type="button" data-v="board"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.5 6H13a3 3 0 0 1 3 3v.5M8.5 18H13a3 3 0 0 0 3-3v-.5"/></svg>Workflow</button>
+    <button class="ni" type="button" data-v="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h3M11 12h9M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Status &amp; slots</button>
+    <p class="grp">More</p>
+    <button class="ni sub" type="button" id="bNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New order</button>
+    <button class="ni sub" type="button" id="bRef"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>Reload data</button>
+    <button class="ni sub" type="button" id="bCsv"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download CSV</button>
+    <button class="ni sub" type="button" id="bOut"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>Log out</button>
+  </nav>
+</aside>
+<div id="scrim"></div>
+<div class="content">
+<div class="topbar" id="topbar" hidden><button class="ib" type="button" id="bMenu" aria-label="Open menu" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="logo" aria-hidden="true">MF</span><b id="tbT">Dashboard</b></div>
+<main>
+  <section id="vLogin" class="box" style="max-width:420px;margin:40px auto">
+    <div class="brand" style="padding:0;margin-bottom:14px"><span class="logo" aria-hidden="true">MF</span><b>Dashboard</b></div>
+    <h2>LOG IN</h2>
+    <p class="hint" id="lgInfo"></p>
+    <form id="lgF">
+      <label for="lgK">Admin key (ADMIN_KEY)</label>
+      <input id="lgK" type="password" autocomplete="current-password" required>
+      <label class="chk"><input id="lgR" type="checkbox"> Remember on this device</label>
+      <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Script address (read from index.html)</summary>
+        <label for="lgU">Web app URL Apps Script</label><input id="lgU" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+      </details>
+      <button class="b p" type="submit" style="width:100%;margin-top:14px">Log in</button>
+      <p class="hint" id="lgMsg" role="status"></p>
+    </form>
+  </section>
+
+  <section id="vHome" hidden>
+    <div class="pagehead"><h1>Overview</h1></div>
+    <div class="stats" id="stats"></div>
+    <div class="box"><h2>TO DO</h2><ul class="todo" id="todo"></ul></div>
+    <div class="box"><h2>RECENT ACTIVITY</h2><div class="list" id="recent"></div></div>
+  </section>
+
+  <section id="vWallet" hidden>
+    <div class="pagehead"><h1 style="font-size:34px;font-weight:600">Wallet</h1></div>
+    <div class="wv"><div class="wl">
+      <div class="wside">
+        <div class="wcard">
+          <div class="wh"><b>Earnings</b><span class="pill">USD</span></div>
+          <div class="bal"><small>Received (checked)</small><strong id="wRec">$0</strong><span class="chip" id="wChk" hidden></span></div>
+          <div class="wmini"><div><small>This month</small><b id="wMon">$0</b></div><div><small>Unpaid by clients</small><b id="wOwe">$0</b></div></div>
+          <p class="hint" style="margin-top:12px">Based on your prices, without PayPal fees. "Checked" means you saw the money in PayPal → Activity.</p>
+        </div>
+        <div class="wcard">
+          <div class="wh"><span class="ppi" aria-hidden="true">P</span><b>PayPal</b></div>
+          <p class="hint" style="margin:0">PayPal and card payments are processed directly by PayPal. Go to PayPal to see your balance and withdraw funds.</p>
+          <a class="pbtn" href="https://www.paypal.com/myaccount/activities/" target="_blank" rel="noopener">Go to PayPal <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div class="wmain">
+        <div class="wtabs" id="wTabs" role="tablist" aria-label="Payment method"></div>
+        <div class="wfil">
+          <div class="seg" id="wType" role="group" aria-label="Payment type"></div>
+          <label for="wStat" class="vh">Status</label><select id="wStat"><option value="">Status: all</option><option value="check">To check</option><option value="ok">Checked</option></select>
+          <label for="wDate" class="vh">Date</label><select id="wDate"><option value="">Date: all time</option><option value="m">This month</option><option value="30">Last 30 days</option><option value="y">This year</option></select>
+        </div>
+        <div id="payList"></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section id="vBoard" hidden>
+    <div class="pagehead"><h1>Workflow</h1><button class="b" type="button" id="bdDone" aria-pressed="false">Show delivered &amp; cancelled</button></div>
+    <p class="hint" style="margin:-8px 0 12px">Each column is one stage. The "Next" button saves right away, and the client sees the change on their status page.</p>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="vOrders" hidden>
+    <div class="pagehead"><h1>Commissions</h1><button class="b p" type="button" data-new>+ New order</button></div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Filter orders"></div>
+    <label for="q" class="vh">Search orders</label>
+    <input id="q" type="search" placeholder="Search code, name, contact, service…" style="margin-bottom:12px">
+    <div class="list" id="list"></div>
+  </section>
+
+  <section id="vSettings" hidden>
+    <div class="pagehead"><h1>Status &amp; slots</h1></div>
+    <div class="box">
+      <h2>WEBSITE SETTINGS</h2>
+      <p class="hint">Shows on the website (Home, Commissions, order form) a few seconds after saving. Visitors who already have the site open need to reload it. Portfolio and prices are changed on the Portfolio and Services pages.</p>
+      <form id="stF">
+        <label for="stS">Commission status</label>
+        <select id="stS"><option value="open">Open</option><option value="waitlist">Waitlist</option><option value="closed">Closed</option></select>
+        <label for="stD">Status note (e.g. "Starting December 2026"; leave empty to hide)</label>
+        <input id="stD" maxlength="120">
+        <div class="row">
+          <div><label for="stO">Open slots</label><input id="stO" type="number" min="0" max="99" inputmode="numeric"></div>
+          <div><label for="stT">Total slots (0 = hide slots)</label><input id="stT" type="number" min="0" max="99" inputmode="numeric"></div>
+        </div>
+        <p class="hint" id="stHint"></p>
+        <button class="b p" type="submit" style="margin-top:14px">Save settings</button>
+      </form>
+    </div>
+    <div class="box" id="ghBox">
+      <h2>GITHUB CONNECTION</h2>
+      <p class="hint">Needed for the Portfolio and Services pages: they save your changes straight into the website files on GitHub. The key is kept only in this browser, never in a file.</p>
+      <details style="margin-top:8px"><summary class="hint" style="cursor:pointer">How to make the GitHub key (once)</summary>
+        <ol class="hint" style="padding-left:18px;line-height:1.7">
+          <li>On github.com, open your profile picture → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
+          <li>Name: "Merraflux dashboard". Expiration: up to 1 year.</li>
+          <li>Repository access: <b>Only select repositories</b> → choose your website repository.</li>
+          <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. Leave everything else as it is.</li>
+          <li>Click <b>Generate token</b>, copy it, and paste it below. GitHub shows it only once.</li>
+        </ol>
+      </details>
+      <form id="ghF">
+        <div class="row">
+          <div><label for="ghR">Repository (owner/name)</label><input id="ghR" placeholder="merraflux/merraflux" autocomplete="off" spellcheck="false"></div>
+          <div><label for="ghB">Branch</label><input id="ghB" placeholder="main" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <label for="ghD">Folder of the website inside the repository (empty = main folder)</label><input id="ghD" placeholder="(empty)" autocomplete="off" spellcheck="false">
+        <label for="ghT">GitHub key (fine-grained token)</label><input id="ghT" type="password" autocomplete="off" placeholder="github_pat_…">
+        <label class="chk"><input id="ghM" type="checkbox"> Remember on this device</label>
+        <p class="hint" id="ghMsg" role="status"></p>
+        <div class="row" style="margin-top:10px"><button class="b p" type="submit">Connect</button><button class="b" type="button" id="ghOut">Disconnect</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="vPortfolio" hidden>
+    <div class="pagehead"><h1>Portfolio</h1><label class="b p" id="pfUpL" style="cursor:pointer">+ Upload<input id="pfUp" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" class="vh"></label></div>
+    <div class="ghNeed box" hidden><p style="margin:0">Connect GitHub first (Status &amp; slots page → GitHub connection), so the dashboard can save to your website files.</p><button class="b p" type="button" data-v2="settings" style="margin-top:10px">Open GitHub connection</button></div>
+    <p class="hint ghLoad" hidden>Loading your website files from GitHub…</p>
+    <div class="pfwrap" hidden>
+      <div class="tabs" id="pfTabs" role="tablist" aria-label="Gallery category"></div>
+      <p class="hint" style="margin:0 0 12px">Images are turned into WebP (max 2000 px) automatically. Videos: MP4 without sound, about 1280 px wide, max 25 MB. Use ◀ ▶ to change the order. Nothing changes on the website until you click <b>Publish to website</b>.</p>
+      <div class="pfgrid" id="pfGrid"></div>
+    </div>
+  </section>
+
+  <section id="vReviews" hidden>
+    <div class="pagehead"><h1>Reviews</h1><button class="b" type="button" id="rvSort">Sort best first</button><button class="b p" type="button" id="rvAdd">+ Add review</button></div>
+    <div class="ghNeed box" hidden><p style="margin:0">Connect GitHub first (Status &amp; slots page → GitHub connection), so the dashboard can save to your website files.</p><button class="b p" type="button" data-v2="settings" style="margin-top:10px">Open GitHub connection</button></div>
+    <p class="hint ghLoad" hidden>Loading your website files from GitHub…</p>
+    <div id="rvWrap" hidden>
+      <div class="rvsum" id="rvSum"></div>
+      <p class="hint" style="margin:0 0 14px">Copy reviews exactly as the client wrote them. The website shows them in this order (top = shown first, and the first 3 with a comment also appear on the Commissions page). "Sort best first" puts reviews with a written comment first, then by how many tags the client picked, then newest. Nothing changes on the website until you click <b>Publish to website</b>.</p>
+      <div id="rvList"></div>
+    </div>
+  </section>
+
+  <section id="vServices" hidden>
+    <div class="pagehead"><h1>Services</h1></div>
+    <div class="ghNeed box" hidden><p style="margin:0">Connect GitHub first (Status &amp; slots page → GitHub connection), so the dashboard can save to your website files.</p><button class="b p" type="button" data-v2="settings" style="margin-top:10px">Open GitHub connection</button></div>
+    <p class="hint ghLoad" hidden>Loading your website files from GitHub…</p>
+    <div id="svWrap" hidden>
+      <p class="hint" style="margin:-8px 0 14px">Prices in USD. "Rigging only" is worked out for you (Art + Rigging minus Art only). The homepage, price cards, order form, and payment page all use these prices. Nothing changes on the website until you click <b>Publish to website</b>.</p>
+      <div id="svList"></div>
+    </div>
+  </section>
+</main>
+<div id="pubBar" hidden><span><b>Unpublished changes</b><small id="pubInfo"></small></span><button class="b" type="button" id="pubX">Discard</button><button class="b p" type="button" id="pubGo">Publish to website</button></div>
+</div>
+</div>
+
+<dialog id="rvDlg" aria-labelledby="rvT">
+  <form method="dialog" id="rvF">
+    <div class="dh"><b id="rvT">Add review</b><button class="b" type="button" id="rvX" aria-label="Close">✕</button></div>
+    <div class="db">
+      <div class="row">
+        <div><label for="rvN">Client name (as on VGen)</label><input id="rvN" maxlength="60" required autocomplete="off"></div>
+        <div><label for="rvD">Month</label><input id="rvD" type="month" required></div>
+      </div>
+      <label id="rvRl">Rating</label>
+      <div class="rvstars" role="radiogroup" aria-labelledby="rvRl" id="rvR"></div>
+      <label for="rvC">Comment (optional, copy it word for word)</label>
+      <textarea id="rvC" maxlength="1200" placeholder="Leave empty if the client only picked tags"></textarea>
+      <label id="rvGl">Tags the client picked</label>
+      <div class="rvchips" role="group" aria-labelledby="rvGl" id="rvG"></div>
+      <label class="tog"><input type="checkbox" id="rvA"><span></span>Anonymize public review <small>(website shows "Anonymous client")</small></label>
+      <label class="tog"><input type="checkbox" id="rvH"><span></span>Hide from website</label>
+    </div>
+    <div class="df"><button class="b d" type="button" id="rvDel">Delete review</button><button class="b p" type="submit" id="rvOk">Save review</button></div>
+  </form>
+</dialog>
+<dialog id="dlg" aria-labelledby="dT">
+  <form method="dialog" id="dF">
+    <div class="dh"><b id="dT"></b><button class="b" type="button" id="dLink">Copy status link</button><button class="b" type="button" id="dX" aria-label="Close">✕</button></div>
+    <div class="db">
+      <label>Order stage <small>(click to change the stage; the date is recorded automatically)</small></label>
+      <div class="steps" id="dSteps"></div>
+      <label class="chk" style="margin-top:10px"><input id="dRig" type="checkbox"> This order includes rigging (the Rigging stage is shown to the client)</label>
+      <div class="row">
+        <div><label for="dName">Client name</label><input id="dName" maxlength="120"></div>
+        <div><label for="dCon">Contact</label><input id="dCon" maxlength="200"></div>
+      </div>
+      <label for="dSvc">Service</label><input id="dSvc" maxlength="300">
+      <div class="row">
+        <div><label for="dEst">Estimate from form ($)</label><input id="dEst" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="dQ">Final price / quote ($)</label><input id="dQ" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="dDue">Estimated delivery</label><input id="dDue" type="date"></div>
+      </div>
+
+      <label>Payments</label>
+      <div id="dPays"></div>
+      <p class="hint" id="dPaySum"></p>
+      <details style="margin-top:6px"><summary class="hint" style="cursor:pointer">+ Record a manual payment (invoice, PayPal.me)</summary>
+        <div class="row">
+          <div><label for="pD">Date</label><input id="pD" type="date"></div>
+          <div><label for="pA">Amount (USD, without PayPal fee)</label><input id="pA" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        </div>
+        <div class="row">
+          <div><label for="pK">Type</label><select id="pK"><option>Full payment</option><option>50% upfront</option><option>Final 50%</option><option>Other</option></select></div>
+          <div><label for="pM">Paid with</label><select id="pM"><option value="invoice">PayPal invoice</option><option value="paypalme">PayPal.me</option><option value="paypal">PayPal</option><option value="card">Debit/credit card</option><option value="other">Other</option></select></div>
+        </div>
+        <label for="pT">Transaction ID (optional)</label><input id="pT" maxlength="60">
+        <button class="b" type="button" id="pAdd" style="margin-top:10px">Add payment</button>
+      </details>
+
+      <label for="dCN">Note for the client <small>(shown on the client's order status page)</small></label>
+      <textarea id="dCN" maxlength="1000" placeholder="e.g. Sketch is ready, please check Discord."></textarea>
+      <label for="dAN">Private note <small>(only visible here)</small></label>
+      <textarea id="dAN" maxlength="5000"></textarea>
+      <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Client brief</summary>
+        <label for="dBr" class="vh">Brief</label><textarea id="dBr" maxlength="20000" style="min-height:220px"></textarea>
+      </details>
+      <label>History</label>
+      <ul class="hist" id="dHist"></ul>
+      <p class="hint" id="dMeta"></p>
+    </div>
+    <div class="df"><button class="b d" type="button" id="dDel">Delete order</button><button class="b p" type="button" id="dSave">Save</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(()=>{
+const STG=[["request","New request"],["quoted","Quote sent"],["paid","Paid"],["sketch","Sketch"],["lineart","Lineart"],["color","Coloring"],["rigging","Rigging"],["revision","Revision"],["delivered","Delivered"],["cancelled","Cancelled"]];
+const SL=Object.fromEntries(STG),ACTIVE=["paid","sketch","lineart","color","rigging","revision"];
+const $=s=>document.querySelector(s),E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KK="mfa-key",UK="mfa-url";
+let API="",KEY="",ORD=[],SET={},cur=null,base=null,isNew=false,FIL="active",dirty=false;
+
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2600)};
+const money=v=>v==null||v===""?"-":"$"+(+v).toFixed(2).replace(/\.00$/,"");
+const dt=s=>{if(!s)return"-";const d=new Date(s);return isNaN(d)?E(s):d.toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})};
+const day=s=>{if(!s)return"-";const d=new Date(s.length===10?s+"T00:00:00":s);return isNaN(d)?E(s):d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
+const paidOf=o=>(o.payments||[]).filter(p=>p.verified).reduce((a,p)=>a+(+p.amount||0),0);
+const unver=o=>(o.payments||[]).some(p=>!p.verified);
+const num=v=>v===""||v==null?null:(isFinite(+v)?+v:null);
+
+async function findApi(){
+  try{const h=await fetch("index.html",{cache:"no-store"}).then(r=>r.ok?r.text():"");const m=h.match(/tracker:\{url:"([^"]*)"/);if(m&&m[1].trim())return m[1].trim()}catch(e){}
+  return localStorage.getItem(UK)||"";
+}
+async function call(body){
+  if(!API)throw new Error("noapi");
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({key:KEY},body))});
+  return r.json();
+}
+const VIEWS=["login","home","portfolio","reviews","wallet","board","orders","services","settings"],TITLE={home:"Overview",portfolio:"Portfolio",reviews:"Reviews",wallet:"Wallet",board:"Workflow",orders:"Commissions",services:"Services",settings:"Status & slots"};
+let VIEW="login",SHOWDONE=false;
+function menu(on){document.body.classList.toggle("menu",on);$("#bMenu").setAttribute("aria-expanded",String(on))}
+function view(v){
+  VIEW=v;VIEWS.forEach(n=>{$("#v"+n[0].toUpperCase()+n.slice(1)).hidden=n!==v});
+  const out=v==="login";$("#side").hidden=out;$("#topbar").hidden=out;
+  document.querySelectorAll("#nav [data-v]").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  $("#tbT").textContent=TITLE[v]||"Dashboard";document.title=(TITLE[v]?TITLE[v]+" · ":"")+"Admin · Merraflux";menu(false);scrollTo(0,0);
+  if(v==="portfolio"||v==="services"||v==="reviews")ghOpen();pubShow();
+}
+$("#bMenu").onclick=()=>menu(!document.body.classList.contains("menu"));
+$("#scrim").onclick=()=>menu(false);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("menu"))menu(false)});
+$("#bCopySite").onclick=async()=>{const u=new URL(".",location.href).href;try{await navigator.clipboard.writeText(u);toast("Website link copied")}catch(e){prompt("Copy this link:",u)}};
+
+/* ---------- login ---------- */
+async function start(){
+  API=await findApi();$("#lgU").value=API;
+  $("#lgInfo").textContent=API?"":"Script not connected: fill in C.tracker.url in index.html, or paste the Web app URL below.";
+  KEY=localStorage.getItem(KK)||sessionStorage.getItem(KK)||"";
+  if(KEY&&API){if(await load())return}
+  view("login");$("#lgK").focus();
+}
+$("#lgF").addEventListener("submit",async e=>{
+  e.preventDefault();const m=$("#lgMsg");m.textContent="Checking…";
+  API=$("#lgU").value.trim();KEY=$("#lgK").value;
+  if(!API){m.textContent="Enter the Apps Script Web app URL first.";return}
+  try{const j=await call({action:"login"});
+    if(!j.ok){m.textContent=j.error==="unauthorized"?"Wrong key.":"Failed: "+j.error;return}
+    (($("#lgR").checked)?localStorage:sessionStorage).setItem(KK,KEY);localStorage.setItem(UK,API);
+    $("#lgK").value="";m.textContent="";await load();
+  }catch(err){m.textContent="Can't reach the script. Check the URL and your internet connection."}
+});
+$("#bOut").onclick=()=>{localStorage.removeItem(KK);sessionStorage.removeItem(KK);KEY="";ORD=[];view("login")};
+
+/* ---------- data ---------- */
+async function load(){
+  try{const j=await call({action:"list"});
+    if(!j.ok){if(j.error==="unauthorized"){localStorage.removeItem(KK);sessionStorage.removeItem(KK);$("#lgMsg").textContent="The key no longer matches. Please log in again."}else toast("Failed to load: "+j.error);view("login");return false}
+    ORD=j.orders||[];SET=j.settings||{};
+    if(VIEW==="login")view("home");
+    renderAll();return true;
+  }catch(e){toast("Can't reach the script.");view("login");return false}
+}
+$("#bRef").onclick=async()=>{await load();toast("Data reloaded")};
+
+/* ---------- list ---------- */
+const FILTERS=[["active","Active",o=>!["delivered","cancelled"].includes(o.stage)],["check","Payment to check",unver],["all","All",()=>true]].concat(STG.map(([k,n])=>[k,n,o=>o.stage===k]));
+const cnt=f=>ORD.filter(f).length;
+const card=o=>`<button class="card" type="button" data-c="${E(o.code)}">
+<span><span class="c">${E(o.code)}</span> <span class="tag ${E(o.stage)}">${E(SL[o.stage]||o.stage)}</span>${unver(o)?' <span class="tag warn">CHECK PAYMENT</span>':""}</span>
+<span class="m">${money(o.quote??o.estimate)}${o.quote==null&&o.estimate!=null?" <small>(estimate)</small>":""}</span>
+<span class="s">${E(o.name||"(no name)")} · ${E(o.service||"-")}</span>
+<span class="s">Paid ${money(paidOf(o))}${o.due?" · due "+day(o.due):""} · updated ${dt(o.updated)}</span></button>`;
+function renderAll(){renderHome();renderList();renderBoard();renderWallet();renderSettings();
+  const r=cnt(o=>o.stage==="request"),w=ORD.reduce((a,o)=>a+(o.payments||[]).filter(p=>!p.verified).length,0);
+  $("#nOrders").hidden=!r;$("#nOrders").textContent=r;$("#nWallet").hidden=!w;$("#nWallet").textContent=w}
+
+/* ---------- ringkasan ---------- */
+function renderHome(){
+  $("#stats").innerHTML=[["request","New requests",o=>o.stage==="request"],["quoted","Awaiting payment",o=>o.stage==="quoted"],["work","In progress",o=>ACTIVE.includes(o.stage)],["delivered","Delivered",o=>o.stage==="delivered"],["check","Payment to check",unver]]
+    .map(([k,n,f])=>`<button class="stat${k==="check"&&cnt(f)?" w":""}" type="button" data-f="${k==="work"?"active":k}"><b>${cnt(f)}</b><span>${n}</span></button>`).join("");
+  const today=new Date().toISOString().slice(0,10),soon=new Date(Date.now()+7*864e5).toISOString().slice(0,10),T=[];
+  ORD.filter(o=>o.stage==="request").forEach(o=>T.push([`Send a quote to <b>${E(o.name||"client")}</b> · ${E(o.code)}`,o.code]));
+  ORD.forEach(o=>(o.payments||[]).filter(p=>!p.verified).forEach(p=>T.push([`Check payment of <b>${E(p.cur||"USD")} ${E((+p.amount||0).toFixed(2))}</b> in PayPal · ${E(o.code)}`,o.code])));
+  ORD.filter(o=>o.due&&!["delivered","cancelled","request"].includes(o.stage)&&o.due<=soon).forEach(o=>T.push([`${o.due<today?'<b style="color:var(--bad)">Overdue</b>':"Due soon"} ${day(o.due)} · ${E(o.code)} (${E(SL[o.stage])})`,o.code]));
+  $("#todo").innerHTML=T.length?T.map(([t,c])=>`<li><span>${t}</span><button class="b" type="button" data-c="${E(c)}">Open</button></li>`).join(""):'<li><span class="hint" style="margin:0">Nothing needs your attention.</span></li>';
+  const R=ORD.slice().sort((a,b)=>String(b.updated).localeCompare(String(a.updated))).slice(0,5);
+  $("#recent").innerHTML=R.length?R.map(card).join(""):'<p class="empty">No orders yet. Orders from the website form will appear here automatically.</p>';
+}
+
+/* ---------- workflow (papan per tahap) ---------- */
+function nextOf(o){const flow=STG.map(s=>s[0]).filter(k=>k!=="cancelled"&&(k!=="rigging"||o.rig));const i=flow.indexOf(o.stage);return i>=0&&i<flow.length-1?flow[i+1]:null}
+function renderBoard(){
+  $("#bdDone").setAttribute("aria-pressed",String(SHOWDONE));$("#bdDone").classList.toggle("on",SHOWDONE);
+  $("#board").innerHTML=STG.filter(([k])=>SHOWDONE||!["delivered","cancelled"].includes(k)).map(([k,n])=>{
+    const L=ORD.filter(o=>o.stage===k).sort((a,b)=>String(b.updated).localeCompare(String(a.updated)));
+    return `<div class="col"><h3>${n}<span>${L.length}</span></h3>${L.map(o=>{const nx=nextOf(o);return `<div class="card" style="cursor:default"><button class="b" type="button" data-c="${E(o.code)}" style="justify-self:start;font-weight:700;letter-spacing:.06em">${E(o.code)}</button>${unver(o)?'<span><span class="tag warn">CHECK PAYMENT</span></span>':""}
+<span class="s">${E(o.name||"(no name)")} · ${E(o.service||"-")}</span><span class="s">${money(o.quote??o.estimate)} · paid ${money(paidOf(o))}${o.due?" · "+day(o.due):""}</span>
+${nx?`<button class="b mv" type="button" data-next="${E(o.code)}">Next: ${E(SL[nx])} ▸</button>`:""}</div>`}).join("")||'<p class="hint" style="margin:4px">Empty</p>'}</div>`}).join("");
+}
+$("#bdDone").onclick=()=>{SHOWDONE=!SHOWDONE;renderBoard()};
+$("#board").addEventListener("click",async e=>{const b=e.target.closest("[data-next]");if(!b)return;e.stopPropagation();
+  const o=ORD.find(x=>x.code===b.dataset.next),nx=o&&nextOf(o);if(!nx)return;
+  const c=clone(o);c.stage=nx;c.history=(c.history||[]).concat({stage:nx,at:new Date().toISOString(),note:""});
+  b.disabled=true;b.textContent="Saving…";
+  try{const j=await call({action:"save",order:c,base:o.updated});
+    if(j.ok){const i=ORD.findIndex(x=>x.code===o.code);ORD[i]=j.order;renderAll();toast(`${o.code} → ${SL[nx]}`)}
+    else if(j.error==="changed"){toast("This order just changed. Data reloaded, please try again.");await load()}
+    else{toast("Failed to save: "+j.error);renderBoard()}
+  }catch(err){toast("Can't reach the script.");renderBoard()}},true);
+
+/* ---------- wallet ---------- */
+/* cara bayar: paypal / card (lewat tombol PayPal di web) / invoice / paypalme / other (dicatat manual). Pembayaran lama tanpa "method": dari tombol = paypal, manual = other */
+const MTH={paypal:"PayPal",card:"Card",invoice:"PayPal invoice",paypalme:"PayPal.me",other:"Other"};
+const mOf=p=>MTH[p.method]?p.method:(p.source==="paypal"?"paypal":"other");
+const mLabel=p=>{const m=mOf(p);return m==="card"?"Debit/credit card"+(p.card?" ("+E(p.card)+")":"")+" via PayPal":MTH[m]+(p.source==="paypal"?" · website button":" · recorded manually")};
+const WT=[["all","All transactions",()=>true],["paypal","PayPal",p=>mOf(p)==="paypal"],["card","Card",p=>mOf(p)==="card"],["manual","Invoice & PayPal.me",p=>!["paypal","card"].includes(mOf(p))]];
+const WK=[["","All"],["Full payment","Full"],["50% upfront","50% upfront"],["Final 50%","Final 50%"]];
+let WTAB="all",WKIND="";
+const usd=v=>"$"+(+v||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+const dUS=s=>{if(!s)return"-";const d=new Date(s.length===10?s+"T00:00:00":s);return isNaN(d)?E(s):d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})};
+const IC={card:'<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>',
+  pay:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  doc:'<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>'};
+function renderWallet(){
+  const P=[];ORD.forEach(o=>(o.payments||[]).forEach(p=>P.push({o,p})));P.sort((a,b)=>String(b.p.date).localeCompare(String(a.p.date)));
+  const sum=a=>a.reduce((s,x)=>s+(+x.p.amount||0),0),now=new Date(),ym=now.toISOString().slice(0,7),V=P.filter(x=>x.p.verified),U=P.filter(x=>!x.p.verified);
+  const owed=ORD.filter(o=>o.quote!=null&&o.stage!=="cancelled").reduce((s,o)=>s+Math.max(0,o.quote-paidOf(o)),0);
+  $("#wRec").textContent=usd(sum(V));$("#wMon").textContent=usd(sum(V.filter(x=>String(x.p.date).startsWith(ym))));$("#wOwe").textContent=usd(owed);
+  $("#wChk").hidden=!U.length;$("#wChk").textContent=`⏱ ${usd(sum(U))} to check (${U.length})`;
+  $("#wTabs").innerHTML=WT.map(([k,n,f])=>`<button type="button" role="tab" aria-selected="${WTAB===k}" class="${WTAB===k?"on":""}" data-wt="${k}">${n}<span>${P.filter(x=>f(x.p)).length}</span></button>`).join("");
+  $("#wType").innerHTML=WK.map(([k,n])=>`<button type="button" aria-pressed="${WKIND===k}" class="${WKIND===k?"on":""}" data-wk="${E(k)}">${n}</button>`).join("");
+  const st=$("#wStat").value,dr=$("#wDate").value,tf=WT.find(x=>x[0]===WTAB)[2],cut30=new Date(now-30*864e5).toISOString().slice(0,10);
+  const L=P.filter(({p})=>tf(p)&&(!WKIND||p.kind===WKIND)&&(!st||(st==="ok")===!!p.verified)&&(!dr||(dr==="m"?String(p.date).startsWith(ym):dr==="y"?String(p.date).startsWith(ym.slice(0,4)):String(p.date)>=cut30)));
+  $("#payList").innerHTML=L.length?L.map(({o,p})=>{const m=mOf(p);return `<button class="tx" type="button" data-c="${E(o.code)}">
+<span class="ti" aria-hidden="true">${m==="card"?IC.card:m==="paypal"?IC.pay:IC.doc}${m==="paypal"||m==="card"?'<span class="ppi">P</span>':""}</span>
+<span class="tb"><small>${dUS(p.date)}</small><b>Payment from ${E(o.name||"(no name)")} - ORDER#${E(o.code)}</b><small>${mLabel(p)} · ${E(p.kind||"-")}</small>${p.txn?`<small class="tid">TXN#${E(p.txn)}</small>`:""}</span>
+<span class="ta"><b>+ ${usd(p.amount)}</b>${p.verified?'<span class="tag delivered">CHECKED</span>':'<span class="tag warn">CHECK PAYMENT</span>'}${p.gross&&+p.gross!==+p.amount?`<small>client paid ${usd(p.gross)} incl. fee</small>`:""}</span></button>`}).join("")
+    :`<p class="empty">${P.length?"No transactions match these filters.":"No payments yet. Payments from the website and the ones you record in an order appear here."}</p>`;
+}
+$("#wTabs").addEventListener("click",e=>{const b=e.target.closest("[data-wt]");if(b){WTAB=b.dataset.wt;renderWallet()}});
+$("#wType").addEventListener("click",e=>{const b=e.target.closest("[data-wk]");if(b){WKIND=b.dataset.wk;renderWallet()}});
+$("#wStat").onchange=$("#wDate").onchange=renderWallet;
+
+/* ---------- commissions (daftar) ---------- */
+function renderList(){
+  $("#tabs").innerHTML=FILTERS.map(([k,n,f])=>`<button class="b${FIL===k?" on":""}" type="button" role="tab" aria-selected="${FIL===k}" data-f="${k}">${n} (${cnt(f)})</button>`).join("");
+  const q=$("#q").value.trim().toLowerCase(),f=(FILTERS.find(x=>x[0]===FIL)||FILTERS[0])[2];
+  const L=ORD.filter(f).filter(o=>!q||[o.code,o.name,o.contact,o.service].join(" ").toLowerCase().includes(q)).sort((a,b)=>String(b.updated).localeCompare(String(a.updated)));
+  $("#list").innerHTML=L.length?L.map(card).join(""):`<p class="empty">${ORD.length?"No orders in this filter.":"No orders yet. Orders from the website form will appear here automatically."}</p>`;
+}
+document.addEventListener("click",e=>{if(VIEW==="login")return;
+  const f=e.target.closest("[data-f]");if(f){FIL=f.dataset.f;if(VIEW!=="orders")view("orders");renderList();return}
+  const c=e.target.closest("main [data-c]");if(c)openOrder(ORD.find(o=>o.code===c.dataset.c));
+  if(e.target.closest("[data-new]"))$("#bNew").click()});
+$("#q").addEventListener("input",renderList);
+document.querySelectorAll("#nav [data-v]").forEach(b=>b.onclick=()=>view(b.dataset.v));
+
+/* ---------- order detail ---------- */
+const clone=o=>JSON.parse(JSON.stringify(o));
+function newCode(){const d=new Date(),p=n=>String(n).padStart(2,"0"),A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c;do{c="MF-"+p(d.getMonth()+1)+p(d.getDate())+"-"+Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join("")}while(ORD.some(o=>o.code===c));return c}
+$("#bNew").onclick=()=>{menu(false);const now=new Date().toISOString();openOrder({code:newCode(),created:now,updated:"",stage:"request",history:[{stage:"request",at:now,note:"Created manually"}],name:"",contact:"",service:"",brief:"",estimate:null,quote:null,due:"",rig:false,clientNote:"",adminNote:"",payments:[]},true)};
+function openOrder(o,nw){if(!o)return;cur=clone(o);base=nw?null:o.updated;isNew=!!nw;dirty=false;fill();$("#dlg").showModal()}
+function fill(){
+  const o=cur;$("#dT").textContent=o.code+(isNew?" (new)":"");
+  $("#dSteps").innerHTML=STG.map(([k,n],i)=>{const ci=STG.findIndex(s=>s[0]===o.stage);return `<button class="b${k===o.stage?" on":i<ci&&o.stage!=="cancelled"&&k!=="cancelled"?" done":""}" type="button" data-st="${k}" aria-pressed="${k===o.stage}">${n}</button>`}).join("");
+  $("#dRig").checked=!!o.rig;$("#dName").value=o.name||"";$("#dCon").value=o.contact||"";$("#dSvc").value=o.service||"";
+  $("#dEst").value=o.estimate??"";$("#dQ").value=o.quote??"";$("#dDue").value=o.due||"";
+  $("#dCN").value=o.clientNote||"";$("#dAN").value=o.adminNote||"";$("#dBr").value=o.brief||"";
+  drawPays();
+  $("#dHist").innerHTML=(o.history||[]).slice().reverse().map(h=>`<li><b>${E(SL[h.stage]||h.stage)}</b> <small>${dt(h.at)}${h.note?" · "+E(h.note):""}</small></li>`).join("")||"<li>-</li>";
+  $("#dMeta").textContent=isNew?"Manual order: the client can use this code on the status page and in step 05 Pay.":`Received ${dt(o.created)}${o.via?" via "+o.via:""} · updated ${dt(o.updated)}`;
+  $("#dDel").hidden=isNew;$("#pD").value=new Date().toISOString().slice(0,10);
+}
+function drawPays(){
+  const o=cur,P=o.payments||[];
+  $("#dPays").innerHTML=P.length?P.map((p,i)=>`<div class="pay"><span>${day(p.date)} · <b>${E(p.cur||"USD")} ${E((+p.amount||0).toFixed(2))}</b> · ${E(p.kind||"-")}${p.gross&&+p.gross!==+p.amount?` <small>(client paid ${E((+p.gross).toFixed(2))} incl. PayPal fee)</small>`:""}<br><small>${mLabel(p)}${p.txn?" · ID "+E(p.txn):""}${p.status?" · "+E(p.status):""}</small></span>
+<span style="display:flex;gap:6px;align-items:center"><label class="chk" style="margin:0"><input type="checkbox" data-pv="${i}"${p.verified?" checked":""}> Checked</label><button class="b" type="button" data-pdel="${i}" aria-label="Delete payment">✕</button></span></div>`).join(""):'<p class="hint">No payments yet.</p>';
+  const q=num($("#dQ").value),v=P.filter(p=>p.verified).reduce((a,p)=>a+(+p.amount||0),0);
+  $("#dPaySum").textContent=`Checked: ${money(v)}${q!=null?" of "+money(q)+(v>=q-0.005?" (paid in full)":" ("+money(q-v)+" left)"):""}.${P.some(p=>!p.verified)?" Tick \"Checked\" once you see the money in PayPal → Activity.":""} Amounts are based on your prices, without PayPal fees.`;
+}
+function collect(){
+  const o=cur;o.rig=$("#dRig").checked;o.name=$("#dName").value.trim();o.contact=$("#dCon").value.trim();o.service=$("#dSvc").value.trim();
+  o.estimate=num($("#dEst").value);o.quote=num($("#dQ").value);o.due=$("#dDue").value;
+  o.clientNote=$("#dCN").value.trim();o.adminNote=$("#dAN").value.trim();o.brief=$("#dBr").value;
+}
+$("#dF").addEventListener("input",e=>{dirty=true;if(e.target.id==="dQ")drawPays()});
+$("#dSteps").addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(!b||b.dataset.st===cur.stage)return;collect();
+  if(b.dataset.st==="cancelled"&&!confirm("Mark this order as Cancelled?"))return;
+  cur.stage=b.dataset.st;cur.history=(cur.history||[]).concat({stage:cur.stage,at:new Date().toISOString(),note:""});
+  if(cur.stage==="rigging")cur.rig=true;dirty=true;fill()});
+$("#dPays").addEventListener("change",e=>{const c=e.target.closest("[data-pv]");if(c){cur.payments[+c.dataset.pv].verified=c.checked;dirty=true;drawPays()}});
+$("#dPays").addEventListener("click",e=>{const d=e.target.closest("[data-pdel]");if(d&&confirm("Delete this payment record?")){cur.payments.splice(+d.dataset.pdel,1);dirty=true;drawPays()}});
+$("#pAdd").onclick=()=>{const a=num($("#pA").value);if(a==null||a<=0){toast("Enter the payment amount.");$("#pA").focus();return}
+  cur.payments=(cur.payments||[]).concat({date:$("#pD").value,amount:a,cur:"USD",kind:$("#pK").value,method:$("#pM").value,txn:$("#pT").value.trim(),status:"",source:"manual",verified:true});
+  $("#pA").value="";$("#pT").value="";dirty=true;drawPays();toast("Payment added. Don't forget to Save.")};
+$("#dX").onclick=()=>{if(dirty&&!confirm("You have unsaved changes. Close without saving?"))return;$("#dlg").close()};
+$("#dlg").addEventListener("cancel",e=>{if(dirty&&!confirm("You have unsaved changes. Close without saving?"))e.preventDefault()});
+$("#dSave").onclick=async()=>{
+  collect();const b=$("#dSave");b.disabled=true;b.textContent="Saving…";
+  try{const j=await call({action:"save",order:cur,base});
+    if(j.ok){const i=ORD.findIndex(o=>o.code===j.order.code);if(i>=0)ORD[i]=j.order;else ORD.push(j.order);dirty=false;$("#dlg").close();renderAll();toast("Saved: "+j.order.code)}
+    else if(j.error==="changed"){alert("This order just changed (for example, the client just paid). The latest data is loaded; redo your changes, then Save.");const i=ORD.findIndex(o=>o.code===j.order.code);if(i>=0)ORD[i]=j.order;openOrder(j.order)}
+    else toast("Failed to save: "+j.error);
+  }catch(e){toast("Can't reach the script. Try again.")}
+  b.disabled=false;b.textContent="Save";
+};
+$("#dDel").onclick=async()=>{if(!confirm(`Permanently delete order ${cur.code}? It is also deleted from Google Sheets and cannot be undone.`))return;
+  try{const j=await call({action:"delete",code:cur.code});if(j.ok){ORD=ORD.filter(o=>o.code!==cur.code);dirty=false;$("#dlg").close();renderAll();toast("Order deleted")}else toast("Failed: "+j.error)}catch(e){toast("Can't reach the script.")}};
+$("#dLink").onclick=async()=>{const u=new URL(".",location.href).href+"?order="+encodeURIComponent(cur.code)+"#process";
+  try{await navigator.clipboard.writeText(u);toast("Status link copied: send it to the client")}catch(e){prompt("Copy this link:",u)}};
+
+/* ---------- settings ---------- */
+function renderSettings(){
+  $("#stS").value=SET.st||"open";$("#stD").value=SET.sd??"";$("#stO").value=SET.sl?SET.sl.open:"";$("#stT").value=SET.sl?SET.sl.total:"";
+  const act=ORD.filter(o=>ACTIVE.includes(o.stage)).length,wait=ORD.filter(o=>["request","quoted"].includes(o.stage)).length;
+  $("#stHint").textContent=`Now: ${act} orders in progress, ${wait} waiting for a quote or payment.${SET.st?"":" Not saved yet: the website still uses the status from gallery.json."}`;
+}
+$("#stF").addEventListener("submit",async e=>{e.preventDefault();
+  const t=num($("#stT").value)||0,s={st:$("#stS").value,sd:$("#stD").value.trim(),sl:t?{open:Math.min(t,num($("#stO").value)||0),total:t}:null};
+  try{const j=await call({action:"settings",settings:s});if(j.ok){SET=j.settings;renderSettings();toast("Website settings saved")}else toast("Failed: "+j.error)}catch(err){toast("Can't reach the script.")}});
+
+/* ---------- CSV ---------- */
+$("#bCsv").onclick=()=>{
+  const q=v=>{const s=String(v??"");return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const rows=[["Code","Created","Stage","Client","Contact","Service","Estimate","Quote","Paid (checked)","Due","Updated"]].concat(ORD.map(o=>[o.code,o.created,SL[o.stage]||o.stage,o.name,o.contact,o.service,o.estimate,o.quote,paidOf(o).toFixed(2),o.due,o.updated]));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));
+  a.download="merraflux-orders-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+
+/* ================= PORTFOLIO + SERVICES lewat GitHub =================
+   Dashboard membaca gallery.json + index.html langsung dari repo GitHub, lalu "Publish to website" membuat SATU commit berisi:
+   gallery.json, index.html (salinan #gData + bagian DASHBOARD-PRICES-START..END), dan file gambar/video baru di assets/.
+   Kunci GitHub (fine-grained token, Contents read/write untuk repo ini saja) hanya disimpan di browser (localStorage/sessionStorage). */
+const GHK="mfa-gh",GHT="mfa-ghtok",PS="/* DASHBOARD-PRICES-START",PE="/* DASHBOARD-PRICES-END */";
+const CATS=[["gal1","Live2D Model Art"],["gal8","Live2D Chibi Model"],["gal4","VTuber Assets"],["gal2","Rigging"],["gal3","Illustration"],["gal5","PFP"],["gal6","Head Banners"],["gal7","Backgrounds"]];
+const SIZES=["Bust Up","Half Body","Full Body"];
+let GH={repo:"",branch:"main",dir:""},GTOK="",SITE=null,DRAFT=null,BASE="",NEWF={},PFCAT="gal1",GHBUSY=null;
+function ghGuess(){if(!location.hostname.endsWith(".github.io"))return null;const seg=location.pathname.split("/").filter(Boolean);seg.pop();const own=location.hostname.split(".")[0];
+  return seg.length?{repo:own+"/"+seg[0],dir:seg.slice(1).join("/")}:{repo:own+"/"+location.hostname,dir:""}}
+(()=>{let s={};try{s=JSON.parse(localStorage.getItem(GHK)||"{}")}catch(e){}const g=ghGuess()||{};GH={repo:s.repo||g.repo||"",branch:s.branch||"main",dir:s.dir??g.dir??""};
+  GTOK=localStorage.getItem(GHT)||sessionStorage.getItem(GHT)||"";$("#ghR").value=GH.repo;$("#ghB").value=GH.branch;$("#ghD").value=GH.dir;$("#ghM").checked=!!localStorage.getItem(GHT);
+  $("#ghMsg").textContent=GTOK?"Connected (key saved in this browser).":"Not connected."})();
+const ep=p=>p.split("/").map(encodeURIComponent).join("/");
+const FP=f=>(GH.dir?GH.dir.replace(/^\/+|\/+$/g,"")+"/":"")+f;
+async function gh(path,o={}){
+  const r=await fetch("https://api.github.com/repos/"+GH.repo+path,{method:o.method||"GET",cache:"no-store",body:o.body?JSON.stringify(o.body):undefined,
+    headers:Object.assign({Authorization:"Bearer "+GTOK,Accept:o.raw?"application/vnd.github.raw":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},o.body?{"Content-Type":"application/json"}:{})});
+  if(!r.ok){const e=new Error("GitHub "+r.status);e.status=r.status;try{e.msg=(await r.json()).message}catch(_){}throw e}
+  return o.raw?r.text():r.json();
+}
+const ghErr=e=>e.status===401?"GitHub doesn't accept this key (wrong or expired). Make a new one and connect again.":e.status===403?"This key isn't allowed to change the repository. Give it Contents: Read and write.":e.status===404?"Repository, branch, or folder not found (or the key has no access to it). Check the GitHub connection.":e.status===409||e.status===422?"The website files changed on GitHub at the same time. Reload and try again.":e.message==="markers"?"index.html is missing the DASHBOARD-PRICES markers, so prices can't be edited.":"Can't reach GitHub. Check your internet connection.";
+function pricesOf(idx){const a=idx.indexOf(PS),b=idx.indexOf(PE);if(a<0||b<a)throw new Error("markers");const s=idx.indexOf("*/",a)+2,t=idx.slice(s,b);return{s,b,t,v:new Function("return({"+t+"})")()}}
+async function ghState(){
+  const ref=await gh("/git/ref/heads/"+ep(GH.branch)),sha=ref.object.sha;
+  const [g,idx]=await Promise.all([gh("/contents/"+ep(FP("gallery.json"))+"?ref="+sha,{raw:true}),gh("/contents/"+ep(FP("index.html"))+"?ref="+sha,{raw:true})]);
+  const p=pricesOf(idx),m=idx.match(/const MAP=(\{[^;]*?\});const SRC/);
+  return{sha,galText:g,gal:JSON.parse(g),idx,pt:p.t,prices:p.v,map:m?JSON.parse(m[1]):{}};
+}
+const dirtyPub=()=>!!DRAFT&&(JSON.stringify(DRAFT)!==BASE);
+function pubShow(){const on=dirtyPub()&&["portfolio","services","reviews"].includes(VIEW);$("#pubBar").hidden=!on;$("#nPub").hidden=!dirtyPub();
+  if(on){const n=Object.keys(NEWF).filter(k=>JSON.stringify(DRAFT.gal).includes(JSON.stringify(k))).length;$("#pubInfo").textContent=n?`${n} new file${n>1?"s":""} to upload`:"Portfolio, reviews or prices changed"}}
+addEventListener("beforeunload",e=>{if(dirtyPub()){e.preventDefault();e.returnValue=""}});
+function ghUi(){const need=!GTOK||!GH.repo;document.querySelectorAll(".ghNeed").forEach(e=>e.hidden=!need);document.querySelectorAll(".ghLoad").forEach(e=>e.hidden=need||!!SITE);
+  $(".pfwrap").hidden=$("#svWrap").hidden=$("#rvWrap").hidden=need||!SITE;$("#pfUpL").hidden=need||!SITE}
+async function ghOpen(force){
+  ghUi();if(!GTOK||!GH.repo)return;if(SITE&&!force){renderPf();renderSv();renderRv();return}
+  if(GHBUSY)return GHBUSY;
+  GHBUSY=(async()=>{try{SITE=await ghState();DRAFT={gal:clone(SITE.gal),prices:clone(SITE.prices)};BASE=JSON.stringify(DRAFT);NEWF={};ghUi();renderPf();renderSv();renderRv();pubShow()}
+    catch(e){SITE=null;ghUi();document.querySelectorAll(".ghLoad").forEach(x=>{x.hidden=false;x.textContent=ghErr(e)})}finally{GHBUSY=null}})();
+  return GHBUSY;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-v2]");if(b){view(b.dataset.v2);$("#ghBox").scrollIntoView({block:"start"})}});
+$("#ghF").addEventListener("submit",async e=>{e.preventDefault();const m=$("#ghMsg");
+  GH={repo:$("#ghR").value.trim().replace(/^https:\/\/github\.com\//,"").replace(/\/+$/,""),branch:$("#ghB").value.trim()||"main",dir:$("#ghD").value.trim().replace(/^\/+|\/+$/g,"")};
+  const t=$("#ghT").value.trim();if(t)GTOK=t;
+  if(!/^[\w.-]+\/[\w.-]+$/.test(GH.repo)){m.textContent="Write the repository as owner/name, e.g. merraflux/merraflux.";return}
+  if(!GTOK){m.textContent="Paste your GitHub key first.";return}
+  m.textContent="Checking…";
+  try{await gh("");const s=await ghState();
+    localStorage.setItem(GHK,JSON.stringify(GH));localStorage.removeItem(GHT);sessionStorage.removeItem(GHT);($("#ghM").checked?localStorage:sessionStorage).setItem(GHT,GTOK);$("#ghT").value="";
+    const n=CATS.reduce((a,[k])=>a+((s.gal[k]||[]).length),0);m.textContent=`Connected ✓ Found ${n} portfolio items and ${s.prices.services.length+s.prices.assets.length} services.`;
+    if(!dirtyPub()){SITE=null;DRAFT=null}toast("GitHub connected")}
+  catch(err){m.textContent=ghErr(err)}});
+$("#ghOut").onclick=()=>{if(dirtyPub()&&!confirm("Disconnect and lose your unpublished changes?"))return;localStorage.removeItem(GHT);sessionStorage.removeItem(GHT);GTOK="";SITE=DRAFT=null;BASE="";NEWF={};$("#ghMsg").textContent="Not connected.";pubShow();toast("GitHub disconnected")};
+
+/* ---------- portfolio ---------- */
+const media=id=>NEWF[id]?NEWF[id].url:(SITE&&SITE.map[id])||id;
+function renderPf(){
+  if(!DRAFT)return;const G=DRAFT.gal;
+  $("#pfTabs").innerHTML=CATS.map(([k,n])=>`<button class="b${PFCAT===k?" on":""}" type="button" role="tab" aria-selected="${PFCAT===k}" data-pc="${k}">${n} (${(G[k]||[]).length})</button>`).join("");
+  const L=G[PFCAT]||[];
+  $("#pfGrid").innerHTML=L.length?L.map((x,i)=>`<div class="pf${NEWF[x.id]?" new":""}"><div class="pfm">${x.k==="v"?`<video src="${E(media(x.id))}#t=0.5" muted preload="metadata" playsinline></video><span class="tag quoted">VIDEO</span>`:`<img src="${E(media(x.id))}" alt="" loading="lazy">`}${NEWF[x.id]?'<span class="tag delivered" style="left:auto;right:8px">NEW</span>':""}</div>
+<label class="vh" for="pt${i}">Title</label><input id="pt${i}" data-pt="${i}" value="${E(x.t)}" maxlength="80" placeholder="Title">
+<label class="vh" for="pcat${i}">Category</label><select id="pcat${i}" data-pm="${i}">${CATS.map(([k,n])=>`<option value="${k}"${k===PFCAT?" selected":""}>${k===PFCAT?"Category: ":"Move to "}${n}</option>`).join("")}</select>
+<div class="pfb"><button type="button" data-mv="-1" data-i="${i}" aria-label="Move earlier"${i?"":" disabled"}>◀</button><button type="button" data-mv="1" data-i="${i}" aria-label="Move later"${i<L.length-1?"":" disabled"}>▶</button><button type="button" data-pd="${i}" aria-label="Remove from portfolio">✕</button></div></div>`).join("")
+    :'<p class="empty" style="grid-column:1/-1">No artwork in this category yet. Use + Upload.</p>';
+}
+$("#pfTabs").addEventListener("click",e=>{const b=e.target.closest("[data-pc]");if(b){PFCAT=b.dataset.pc;renderPf()}});
+$("#pfGrid").addEventListener("input",e=>{const t=e.target.closest("[data-pt]");if(t){DRAFT.gal[PFCAT][+t.dataset.pt].t=t.value;pubShow()}});
+$("#pfGrid").addEventListener("change",e=>{const s=e.target.closest("[data-pm]");if(!s||s.value===PFCAT)return;const L=DRAFT.gal[PFCAT],[it]=L.splice(+s.dataset.pm,1);(DRAFT.gal[s.value]=DRAFT.gal[s.value]||[]).push(it);renderPf();pubShow();toast("Moved to "+CATS.find(c=>c[0]===s.value)[1])});
+$("#pfGrid").addEventListener("click",e=>{const L=DRAFT.gal[PFCAT];
+  const m=e.target.closest("[data-mv]");if(m){const i=+m.dataset.i,j=i+ +m.dataset.mv;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];renderPf();pubShow();const f=$(`#pfGrid [data-mv="${m.dataset.mv}"][data-i="${j}"]`);if(f&&!f.disabled)f.focus();return}
+  const d=e.target.closest("[data-pd]");if(d){const x=L[+d.dataset.pd];if(!confirm(`Remove "${x.t||"this item"}" from the portfolio? (The file stays on GitHub, so you can add it back later by undoing with Discard before publishing.)`))return;L.splice(+d.dataset.pd,1);renderPf();pubShow()}});
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(blob)});
+async function toWebp(f){const bm=await createImageBitmap(f),s=Math.min(1,2000/Math.max(bm.width,bm.height)),c=document.createElement("canvas");
+  c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();
+  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("webp")),"image/webp",.86))}
+const vidW=url=>new Promise(ok=>{const v=document.createElement("video");v.preload="metadata";v.onloadedmetadata=()=>ok(v.videoWidth);v.onerror=()=>ok(0);v.src=url});
+$("#pfUp").addEventListener("change",async e=>{
+  const F=[...e.target.files];e.target.value="";if(!F.length||!DRAFT)return;let ok=0;const warn=[];
+  for(const f of F){try{
+    const vid=/^video\/(mp4|webm)$/.test(f.type);let blob,ext;
+    if(vid){if(f.size>25*1048576){warn.push(f.name+": bigger than 25 MB, skipped");continue}blob=f;ext=f.type==="video/webm"?"webm":"mp4"}
+    else if(/^image\/(jpeg|png|webp)$/.test(f.type)){toast("Converting "+f.name+"…");blob=await toWebp(f);ext="webp"}
+    else{warn.push(f.name+": use JPG, PNG, WebP, MP4 or WebM");continue}
+    const id="assets/"+hex(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer())).slice(0,32)+"."+ext,url=URL.createObjectURL(blob);
+    if(vid){const w=await vidW(url);if(w>1280)warn.push(f.name+": "+w+" px wide (1280 px is enough and loads faster)")}
+    if(blob.size>8*1048576)warn.push(f.name+": "+(blob.size/1048576).toFixed(1)+" MB, may load slowly");
+    NEWF[id]={blob,url};(DRAFT.gal[PFCAT]=DRAFT.gal[PFCAT]||[]).push({t:f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim().slice(0,80),id,k:vid?"v":"i",x:50,y:50,z:1});ok++;
+  }catch(err){warn.push(f.name+": couldn't read this file")}}
+  renderPf();pubShow();if(ok)toast(`${ok} file${ok>1?"s":""} added. Check the titles, then Publish.`);if(warn.length)alert(warn.join("\n"));
+});
+
+/* ---------- services ---------- */
+const nv=v=>v===""||v==null?null:(isFinite(+v)&&+v>=0?Math.round(+v*100)/100:NaN);
+function setP(path,val){const k=path.split(".");let o=DRAFT.prices;k.slice(0,-1).forEach(x=>o=o[x]);o[k[k.length-1]]=val}
+const inp=(p,v,t,l)=>`<input data-sp="${p}" data-ty="${t}" value="${v==null?"":E(v)}"${t==="s"?' maxlength="120"':' inputmode="decimal"'} aria-label="${E(l)}"${t==="n0"?' placeholder="none"':""}>`;
+function addRows(base,A){return `<h3>Add-ons</h3><table><thead><tr><th>Name</th><th style="width:120px">Price ($)</th><th style="width:44px"></th></tr></thead><tbody>${A.map((a,i)=>`<tr><td data-l="Name">${inp(base+".add."+i+".0",a[0],"s","Add-on name")}</td><td data-l="Price ($)">${inp(base+".add."+i+".1",a[1],"n","Add-on price")}</td><td><button class="x" type="button" data-rm="${base}.add.${i}" aria-label="Remove add-on">✕</button></td></tr>`).join("")}</tbody></table><button class="b" type="button" data-addon="${base}">+ Add-on</button>`}
+function renderSv(){
+  if(!DRAFT)return;const P=DRAFT.prices;
+  $("#svList").innerHTML=P.services.map((s,i)=>`<div class="box sv"><h2>${E(s.name.toUpperCase())}</h2>
+<table><thead><tr><th>Size</th><th>Art only ($)</th>${s.rig?"<th>Art + Rigging ($)</th><th>Rigging only</th>":""}</tr></thead><tbody>${SIZES.map((z,j)=>`<tr><td data-l="Size"><b>${z}</b></td><td data-l="Art only ($)">${inp(`services.${i}.art.${j}`,s.art[j],"n",z+" art only")}</td>${s.rig?`<td data-l="Art + Rigging ($)">${inp(`services.${i}.rig.${j}`,s.rig[j],"n",z+" art and rigging")}</td><td class="ro" data-l="Rigging only" data-ro="${i}.${j}">${money(s.rig[j]-s.art[j])}</td>`:""}</tr>`).join("")}</tbody></table>
+${addRows("services."+i,s.add||[])}</div>`).join("")
+  +P.assets.map((a,i)=>`<div class="box sv"><h2>${E(a.name.toUpperCase())} <span class="tag">STREAM ASSETS</span></h2>
+<label>Short description</label>${inp(`assets.${i}.note`,a.note,"s",a.name+" description")}
+<h3>Options</h3><table><thead><tr><th>Name</th><th>Details</th><th style="width:110px">Art ($)</th><th style="width:130px">Art + Rigging ($)</th><th style="width:44px"></th></tr></thead><tbody>${a.tiers.map((t,j)=>`<tr><td data-l="Name">${inp(`assets.${i}.tiers.${j}.0`,t[0],"s","Option name")}</td><td data-l="Details">${inp(`assets.${i}.tiers.${j}.1`,t[1],"s","Option details")}</td><td data-l="Art ($)">${inp(`assets.${i}.tiers.${j}.2`,t[2],"n","Art price")}</td><td data-l="Art + Rigging ($, empty = not offered)">${inp(`assets.${i}.tiers.${j}.3`,t[3],"n0","Art and rigging price")}</td><td><button class="x" type="button" data-rm="assets.${i}.tiers.${j}" aria-label="Remove option"${a.tiers.length>1?"":" disabled"}>✕</button></td></tr>`).join("")}</tbody></table><button class="b" type="button" data-tier="${i}">+ Option</button>
+${addRows("assets."+i,a.add||[])}</div>`).join("");
+}
+$("#svList").addEventListener("input",e=>{const t=e.target.closest("[data-sp]");if(!t)return;const ty=t.dataset.ty;
+  let v=ty==="s"?t.value.trim():nv(t.value);if(ty==="n"&&v==null)v=NaN;t.style.outlineColor=Number.isNaN(v)?"var(--bad)":"";t.setAttribute("aria-invalid",String(Number.isNaN(v)));
+  setP(t.dataset.sp,v);const m=t.dataset.sp.match(/^services\.(\d+)\.(art|rig)\.(\d)$/);if(m){const s=DRAFT.prices.services[+m[1]],c=$(`[data-ro="${m[1]}.${m[3]}"]`);if(c)c.textContent=money(s.rig[+m[3]]-s.art[+m[3]])}pubShow()});
+$("#svList").addEventListener("click",e=>{const P=DRAFT.prices;
+  const r=e.target.closest("[data-rm]");if(r){const k=r.dataset.rm.split("."),i=+k.pop();let o=P;k.forEach(x=>o=o[x]);o.splice(i,1);renderSv();pubShow();return}
+  const a=e.target.closest("[data-addon]");if(a){let o=P;a.dataset.addon.split(".").forEach(x=>o=o[x]);(o.add=o.add||[]).push(["",NaN]);renderSv();pubShow();const L=[...a.parentElement.querySelectorAll('[data-ty="s"]')];L[L.length-1]?.focus();return}
+  const t=e.target.closest("[data-tier]");if(t){P.assets[+t.dataset.tier].tiers.push(["","",NaN,null]);renderSv();pubShow()}});
+
+/* ---------- reviews (gallery.json → "rv"; urutan = urutan tampil di website) ---------- */
+const RTAGS=["On time delivery","Professional","Amazing skills","Great value","Clear communication","Proactive updates","Very responsive","Attentive to details","Receptive to feedback","Above and beyond"];
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const rmd=d=>{const m=/^(\d{4})-(\d{2})/.exec(d||"");return m?MON[+m[2]-1]+" "+m[1]:"-"};
+const rhue=s=>{let h=7;for(const c of String(s))h=(h*31+c.codePointAt(0))%360;return h};
+const rstars=r=>`<span class="s" role="img" aria-label="${r} out of 5 stars">${"★".repeat(r)}${"☆".repeat(5-r)}</span>`;
+const rscore=x=>(+x.r||5)*1000+(x.t?300+Math.min(String(x.t).length,240):0)+(x.g||[]).length*10;
+let RVI=-1,RVR=5,RVG=[];
+function renderRv(){
+  if(!DRAFT)return;const L=DRAFT.gal.rv||[],V=L.filter(x=>!x.h),n=V.length,avg=n?V.reduce((a,x)=>a+(+x.r||5),0)/n:0;
+  const cnt=RTAGS.map(t=>[t,V.filter(x=>(x.g||[]).includes(t)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  $("#rvSum").innerHTML=`<div class="big"><b>${n?avg.toFixed(1):"–"}</b>${n?rstars(Math.round(avg)):""}<small>${n} review${n===1?"":"s"} on the website${L.length>n?` · ${L.length-n} hidden`:""}</small></div><div class="tags">${cnt.map(([t,c])=>`<span>${E(t)}<i>×${c}</i></span>`).join("")||'<span class="hint" style="background:none">No tags yet</span>'}</div>`;
+  $("#rvList").innerHTML=L.length?L.map((x,i)=>`<div class="rvi${x.h?" off":""}"><span class="av" style="--h:${rhue(x.n)}" aria-hidden="true">${E(([...String(x.n).replace(/[^\p{L}\p{N}]/gu,"")][0]||"?").toUpperCase())}</span><div>
+<h3>${E(x.n)} left you a review${x.a?"<small>shown as Anonymous client</small>":""}${x.h?"<small>hidden from website</small>":""}</h3>
+<div class="rvbox"><div class="top">${rstars(+x.r||5)}<small>${rmd(x.d)}</small></div>${x.t?`<p>${E(x.t)}</p>`:""}${(x.g||[]).length?`<div class="chips">${x.g.map(t=>`<span>${E(t)}</span>`).join("")}</div>`:""}
+<div class="bot"><span class="sp">#${i+1} on the website</span><button class="b" type="button" data-rmv="-1" data-i="${i}" aria-label="Move up"${i?"":" disabled"}>▲</button><button class="b" type="button" data-rmv="1" data-i="${i}" aria-label="Move down"${i<L.length-1?"":" disabled"}>▼</button><button class="b" type="button" data-red="${i}">Edit</button></div></div></div></div>`).join("")
+    :'<p class="empty">No reviews yet. Click + Add review.</p>';
+}
+function rvForm(i){RVI=i;const x=i>=0?DRAFT.gal.rv[i]:{n:"",r:5,d:new Date().toISOString().slice(0,7),t:"",g:[],a:false,h:false};
+  $("#rvT").textContent=i>=0?"Edit review":"Add review";$("#rvN").value=x.n;$("#rvD").value=x.d||"";$("#rvC").value=x.t||"";$("#rvA").checked=!!x.a;$("#rvH").checked=!!x.h;$("#rvDel").hidden=i<0;
+  RVR=+x.r||5;RVG=[...(x.g||[])];rvDraw();$("#rvDlg").showModal();$("#rvN").focus()}
+function rvDraw(){$("#rvR").innerHTML=[1,2,3,4,5].map(k=>`<button type="button" role="radio" aria-checked="${RVR===k}" aria-label="${k} star${k>1?"s":""}" class="${k<=RVR?"on":""}" data-rs="${k}" tabindex="${RVR===k?0:-1}">★</button>`).join("");
+  $("#rvG").innerHTML=RTAGS.map(t=>`<button type="button" aria-pressed="${RVG.includes(t)}" data-rg="${E(t)}">${E(t)}</button>`).join("")}
+$("#rvR").addEventListener("click",e=>{const b=e.target.closest("[data-rs]");if(b){RVR=+b.dataset.rs;rvDraw();$(`#rvR [data-rs="${RVR}"]`).focus()}});
+$("#rvR").addEventListener("keydown",e=>{const d=e.key==="ArrowRight"||e.key==="ArrowUp"?1:e.key==="ArrowLeft"||e.key==="ArrowDown"?-1:0;if(!d)return;e.preventDefault();RVR=Math.max(1,Math.min(5,RVR+d));rvDraw();$(`#rvR [data-rs="${RVR}"]`).focus()});
+$("#rvG").addEventListener("click",e=>{const b=e.target.closest("[data-rg]");if(!b)return;const t=b.dataset.rg;RVG=RVG.includes(t)?RVG.filter(x=>x!==t):RTAGS.filter(x=>RVG.includes(x)||x===t);b.setAttribute("aria-pressed",String(RVG.includes(t)))});
+$("#rvF").addEventListener("submit",e=>{e.preventDefault();const n=$("#rvN").value.trim();if(!n){$("#rvN").focus();return}
+  const x={n,r:RVR,d:$("#rvD").value||new Date().toISOString().slice(0,7),t:$("#rvC").value.trim(),g:RVG.slice()};if($("#rvA").checked)x.a=true;if($("#rvH").checked)x.h=true;
+  if(RVI>=0)DRAFT.gal.rv[RVI]=x;else(DRAFT.gal.rv=DRAFT.gal.rv||[]).unshift(x);$("#rvDlg").close();renderRv();pubShow();toast(RVI>=0?"Review updated. Publish when ready.":"Review added at the top. Publish when ready.")});
+$("#rvX").onclick=()=>$("#rvDlg").close();
+$("#rvDel").onclick=()=>{const x=DRAFT.gal.rv[RVI];if(!confirm(`Delete the review from ${x.n}? (You can still undo with Discard before publishing.)`))return;DRAFT.gal.rv.splice(RVI,1);$("#rvDlg").close();renderRv();pubShow()};
+$("#rvAdd").onclick=()=>{if(!DRAFT){toast("Connect GitHub first.");return}rvForm(-1)};
+$("#rvSort").onclick=()=>{if(!DRAFT)return;const L=DRAFT.gal.rv||[];L.forEach((x,i)=>x.__i=i);L.sort((a,b)=>rscore(b)-rscore(a)||String(b.d).localeCompare(String(a.d))||a.__i-b.__i);L.forEach(x=>delete x.__i);renderRv();pubShow();toast("Sorted: written reviews first, then most tags, then newest")};
+$("#rvList").addEventListener("click",e=>{const L=DRAFT.gal.rv||[];
+  const m=e.target.closest("[data-rmv]");if(m){const i=+m.dataset.i,j=i+ +m.dataset.rmv;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];renderRv();pubShow();const f=$(`#rvList [data-rmv="${m.dataset.rmv}"][data-i="${j}"]`);if(f&&!f.disabled)f.focus();return}
+  const d=e.target.closest("[data-red]");if(d)rvForm(+d.dataset.red)});
+
+/* ---------- publish ---------- */
+function problems(){const p=[],P=DRAFT.prices,bad=v=>typeof v!=="number"||Number.isNaN(v);
+  (DRAFT.gal.rv||[]).forEach((x,i)=>{if(!String(x.n||"").trim())p.push(`Review ${i+1} has no client name`)});
+  /* gal1-gal3 kosong = website menampilkan kotak contoh lama (applySaved mengabaikan daftar kosong) */
+  ["gal1","gal2","gal3"].forEach(k=>{if(!(DRAFT.gal[k]||[]).length)p.push(`Portfolio "${CATS.find(c=>c[0]===k)[1]}" needs at least one item`)});
+  CATS.forEach(([k,n])=>(DRAFT.gal[k]||[]).forEach((x,i)=>{if(!String(x.t||"").trim())p.push(`Portfolio "${n}": item ${i+1} has no title`)}));
+  P.services.forEach(s=>{s.art.forEach((v,j)=>bad(v)&&p.push(`${s.name}: Art only price for ${SIZES[j]}`));(s.rig||[]).forEach((v,j)=>{if(bad(v))p.push(`${s.name}: Art + Rigging price for ${SIZES[j]}`);else if(v<s.art[j])p.push(`${s.name}: Art + Rigging for ${SIZES[j]} is lower than Art only`)});
+    (s.add||[]).forEach(a=>{if(!a[0])p.push(`${s.name}: an add-on has no name`);if(bad(a[1]))p.push(`${s.name}: add-on "${a[0]||"?"}" has no price`)})});
+  P.assets.forEach(s=>{s.tiers.forEach(t=>{if(!t[0])p.push(`${s.name}: an option has no name`);if(bad(t[2]))p.push(`${s.name}: option "${t[0]||"?"}" has no Art price`);if(t[3]!=null&&Number.isNaN(t[3]))p.push(`${s.name}: option "${t[0]||"?"}" has an invalid Art + Rigging price`)});
+    (s.add||[]).forEach(a=>{if(!a[0])p.push(`${s.name}: an add-on has no name`);if(bad(a[1]))p.push(`${s.name}: add-on "${a[0]||"?"}" has no price`)})});
+  return p}
+const arrTxt=A=>"[\n    "+A.map(o=>JSON.stringify(o)).join(",\n    ")+"\n  ]";
+$("#pubX").onclick=()=>{if(!confirm("Throw away all unpublished portfolio, review and price changes?"))return;DRAFT=JSON.parse(BASE);NEWF={};renderPf();renderSv();renderRv();pubShow();toast("Changes discarded")};
+$("#pubGo").onclick=async()=>{
+  const pr=problems();if(pr.length){alert("Please fix these first:\n\n• "+pr.slice(0,12).join("\n• "));return}
+  const b=$("#pubGo");b.disabled=true;$("#pubX").disabled=true;b.textContent="Publishing…";
+  try{
+    const now=await ghState();
+    if(now.galText!==SITE.galText||now.pt!==SITE.pt){alert("The portfolio or prices changed on GitHub after you opened this page. The latest version will be loaded; please redo your changes.");SITE=null;await ghOpen(true);return}
+    const galOut=JSON.stringify(DRAFT.gal);let idx=now.idx;const p=pricesOf(idx);
+    idx=idx.slice(0,p.s)+"\n  services:"+arrTxt(DRAFT.prices.services)+",\n  assets:"+arrTxt(DRAFT.prices.assets)+"\n  "+idx.slice(p.b);
+    const gd=/(<script type="application\/json" id="gData">)[\s\S]*?(<\/script>)/;if(!gd.test(idx))throw new Error("gData");
+    idx=idx.replace(gd,(m,a,c)=>a+galOut.replace(/</g,"\\u003c")+c);
+    const chk=pricesOf(idx).v;if(JSON.stringify(chk)!==JSON.stringify(DRAFT.prices))throw new Error("verify");
+    const used=Object.keys(NEWF).filter(k=>galOut.includes(JSON.stringify(k)));
+    b.textContent=used.length?`Uploading ${used.length} file${used.length>1?"s":""}…`:"Publishing…";
+    const tree=[{path:FP("gallery.json"),mode:"100644",type:"blob",sha:(await gh("/git/blobs",{method:"POST",body:{content:galOut,encoding:"utf-8"}})).sha},
+      {path:FP("index.html"),mode:"100644",type:"blob",sha:(await gh("/git/blobs",{method:"POST",body:{content:idx,encoding:"utf-8"}})).sha}];
+    for(const k of used)tree.push({path:FP(k),mode:"100644",type:"blob",sha:(await gh("/git/blobs",{method:"POST",body:{content:await b64(NEWF[k].blob),encoding:"base64"}})).sha});
+    const base=await gh("/git/commits/"+now.sha),t=await gh("/git/trees",{method:"POST",body:{base_tree:base.tree.sha,tree}});
+    const parts=[],gx=g=>{const o=Object.assign({},g);delete o.rv;return JSON.stringify(o)};if(gx(DRAFT.gal)!==gx(SITE.gal))parts.push("portfolio");if(JSON.stringify(DRAFT.gal.rv||[])!==JSON.stringify(SITE.gal.rv||[]))parts.push("reviews");if(JSON.stringify(DRAFT.prices)!==JSON.stringify(SITE.prices))parts.push("prices");
+    const c=await gh("/git/commits",{method:"POST",body:{message:"Dashboard: update "+(parts.join(" and ")||"website")+(used.length?` (+${used.length} new file${used.length>1?"s":""})`:""),tree:t.sha,parents:[now.sha]}});
+    await gh("/git/refs/heads/"+ep(GH.branch),{method:"PATCH",body:{sha:c.sha,force:false}});
+    Object.values(NEWF).forEach(f=>URL.revokeObjectURL(f.url));SITE=null;DRAFT=null;BASE="";NEWF={};await ghOpen(true);
+    alert("Published ✓\n\nGitHub is updating your website. The changes are usually live in 1–2 minutes (reload the website to see them).");
+  }catch(err){alert("Not published. "+(err.message==="gData"||err.message==="verify"?"index.html has an unexpected layout, so nothing was changed. Ask for help before trying again.":ghErr(err)))}
+  finally{b.disabled=false;$("#pubX").disabled=false;b.textContent="Publish to website";pubShow()}
+};
+
+start();
+})();
+</script>
+</body>
+</html>

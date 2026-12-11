@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /admin/
+Disallow: /dashboard/
+
+Sitemap: https://merraflux.com/sitemap.xml
